@@ -10,7 +10,7 @@
     },
     "license": "MIT",
     "sdk": "^1.0",
-    "panel": ">=1.9.0",
+    "panel": ">=1.9.9",
     "icon": "heroicon-o-shield-check",
     "category": "domains",
     "runtime": {
