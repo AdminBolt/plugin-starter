@@ -132,7 +132,7 @@ final class PluginTest extends TestCase
         [$headers, $body] = $this->delivery(Hook::DOMAIN_CREATING, ['domain' => 'example.com']);
 
         self::assertSame(
-            ['php-version' => '8.3'],
+            ['php_version' => '8.3'],
             $plugin->httpRuntime()->handle('POST', '/', $headers, $body)->json()['mutations']
         );
     }
