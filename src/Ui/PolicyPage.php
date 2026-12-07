@@ -192,17 +192,40 @@ final class PolicyPage
      * manifest, runs it as the account's own user inside that account's home,
      * and hands back what it printed. The plugin supplies only which domain,
      * which is why there is nothing to escape here.
+     *
+     * That domain made the round trip through the browser, so it is checked
+     * against the account's own domains before it becomes the directory a
+     * command runs in. The panel keeps a command inside the account's home
+     * either way; this keeps it to a directory the page actually offered.
      */
     public function phpVersion(UiRequest $request): UiResponse
     {
-        $domain = trim((string) $request->argument('key'));
+        $domain = strtolower(trim((string) $request->argument('key')));
 
         if ($domain === '') {
             return UiResponse::error('No domain was named.');
         }
 
+        $client = $this->plugin->clientFor($request);
+
         try {
-            $result = $this->plugin->clientFor($request)->cli()->run(
+            $owned = [];
+
+            foreach ($client->domains()->all() as $row) {
+                if (is_array($row) && is_string($row['domain'] ?? null)) {
+                    $owned[] = strtolower($row['domain']);
+                }
+            }
+        } catch (ApiException $e) {
+            return UiResponse::error('Could not read this account\'s domains: ' . $e->getMessage());
+        }
+
+        if (!in_array($domain, $owned, true)) {
+            return UiResponse::error('That is not one of this account\'s domains.');
+        }
+
+        try {
+            $result = $client->cli()->run(
                 'php-version',
                 cwd: $domain,
             );

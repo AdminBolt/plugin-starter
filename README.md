@@ -211,6 +211,12 @@ blocking handler is a network call that will one day hold up domain creation
 for its entire timeout. Do the slow work in a notification handler, which is
 queued and retried.
 
+**A policy fails closed.** This starter declares its `domain.creating` hook
+with `"on_failure": "closed"`: while the plugin is down or too slow, no domain
+is created. With `"open"` every domain would be, blocklist or not, and a rule
+that stops applying whenever the plugin does is not much of a rule. Choose
+`"open"` only for a hook whose answer is a nicety.
+
 **Ask for the narrowest scopes that work.** `client:dns-records:write` is a
 reason to say yes. `admin:*:write` is a reason to say no.
 

@@ -132,7 +132,7 @@ final class PluginTest extends TestCase
         [$headers, $body] = $this->delivery(Hook::DOMAIN_CREATING, ['domain' => 'example.com']);
 
         self::assertSame(
-            ['php_version' => '8.3'],
+            ['php-version' => '8.3'],
             $plugin->httpRuntime()->handle('POST', '/', $headers, $body)->json()['mutations']
         );
     }
@@ -225,6 +225,35 @@ final class PluginTest extends TestCase
 
         self::assertSame('warning', $result->json()['result']['level']);
         self::assertStringContainsString('would be refused', $result->json()['result']['message']);
+    }
+
+    public function test_a_command_runs_only_in_one_of_the_accounts_own_domains(): void
+    {
+        // The row key comes back from the browser. Before it names the
+        // directory a command runs in, it has to be a domain the page listed.
+        $http = new RecordingHttpClient(new HttpResponse(200, json_encode([
+            ['domain' => 'example.com', 'created_at' => '2026-01-01T00:00:00+00:00'],
+        ], JSON_THROW_ON_ERROR)));
+
+        $plugin = $this->plugin(http: $http);
+        $page = new PolicyPage($plugin, new Policy(['.local']));
+        $plugin->action('php-version', $page->phpVersion(...));
+
+        foreach (['../../etc', 'someone-else.example'] as $key) {
+            [$headers, $body] = $this->uiDelivery('domain-policy', 'php-version', ['arguments' => ['key' => $key]]);
+            $result = $plugin->httpRuntime()->handle('POST', '/ui/domain-policy/php-version', $headers, $body);
+
+            self::assertSame('danger', $result->json()['result']['level'], $key);
+            self::assertStringContainsString('not one of this account', $result->json()['result']['message']);
+            self::assertStringNotContainsString('/cli/run', $http->lastUrl);
+        }
+    }
+
+    public function test_the_policy_hook_fails_closed(): void
+    {
+        $manifest = json_decode((string) file_get_contents(__DIR__ . '/../plugin.json'), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame('closed', $manifest['hooks'][0]['on_failure']);
     }
 
     public function test_the_form_checks_a_name_without_creating_anything(): void
