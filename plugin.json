@@ -30,7 +30,7 @@
             "event": "domain.creating",
             "blocking": true,
             "timeout": 5,
-            "on_failure": "open"
+            "on_failure": "closed"
         },
         "domain.created",
         "plugin.configured"
